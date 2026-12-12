@@ -169,9 +169,14 @@ async function refreshTokens(refreshToken: string): Promise<string> {
     body,
   })
   if (!res.ok) {
-    // Refresh was revoked or expired: force a fresh login.
-    clearTokens()
-    throw new AuthError('Your Spotify session ended. Please log in again.')
+    // 400/401 means Spotify rejected the refresh token (revoked or expired): ask for a fresh login.
+    if (res.status === 400 || res.status === 401) {
+      clearTokens()
+      throw new AuthError('Your Spotify session ended. Please log in again.')
+    }
+    // Any other failure (Spotify hiccup, server error, rate limit) is temporary.
+    // Keep the saved login so the app still opens next time.
+    throw new Error('Spotify is busy right now. Please try again in a moment.')
   }
   const data = await res.json()
   const next: StoredTokens = {
