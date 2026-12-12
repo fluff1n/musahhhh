@@ -6,6 +6,7 @@ import * as api from './spotify'
 import { ApiError, friendlyMessage, type Device, type Image, type PlaybackState, type Playlist, type Track } from './spotify'
 import { buildMix, type MixResult } from './mix'
 import { createBrowserPlayer, isIOS } from './playback'
+import { getTopSongsStatus, updateTopSongs } from './topSongs'
 
 type Route =
   | { name: 'home' }
@@ -121,6 +122,10 @@ export default function App() {
   const [mixResult, setMixResult] = useState<MixResult | null>(null)
   const [mixNotice, setMixNotice] = useState<string | null>(null)
 
+  const [topBusy, setTopBusy] = useState(false)
+  const [topStatus, setTopStatus] = useState<string | null>(null)
+  const [topUpdatedAt, setTopUpdatedAt] = useState<number | null>(getTopSongsStatus().updatedAt)
+
   const [searchQ, setSearchQ] = useState('')
   const [searchRes, setSearchRes] = useState<{ tracks: Track[]; playlists: Playlist[] } | null>(null)
 
@@ -191,6 +196,22 @@ export default function App() {
       cancelled = true
     }
   }, [loggedIn, showError])
+
+  // ---------- My Top Songs (manual only: runs when you tap the button) ----------
+  async function runTopSongs() {
+    setTopBusy(true)
+    setTopStatus(null)
+    try {
+      const result = await updateTopSongs()
+      setTopUpdatedAt(result.updatedAt)
+      setTopStatus(`Playlist "My Top Songs" now has ${result.count} songs.`)
+      api.getMyPlaylists(50).then(setPlaylists).catch(() => undefined)
+    } catch (e) {
+      showError(e)
+    } finally {
+      setTopBusy(false)
+    }
+  }
 
   // ---------- Mac: this browser becomes a Spotify Connect device ----------
   useEffect(() => {
@@ -515,6 +536,22 @@ export default function App() {
               <span className="tile-name">{p.name}</span>
             </button>
           ))}
+        </section>
+      )}
+
+      {homeFilter === 'all' && (
+        <section className="card top-card">
+          <h2>My Top Songs</h2>
+          <p className="muted small">
+            Copies your most played songs into a playlist. It only changes when you tap the button.
+            {topUpdatedAt ? ` Last updated ${new Date(topUpdatedAt).toLocaleString()}.` : ' Not created yet.'}
+          </p>
+          {topStatus && <p className="muted small">{topStatus}</p>}
+          <div className="row">
+            <button className="pill" disabled={topBusy} onClick={runTopSongs}>
+              {topBusy ? 'Updating…' : 'Update My Top Songs'}
+            </button>
+          </div>
         </section>
       )}
 

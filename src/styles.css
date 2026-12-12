@@ -625,3 +625,6 @@ h1, h2, h3 { font-weight: 800; letter-spacing: -0.02em; margin: 0; }
   .now-inner { max-width: 620px; }
   .tabbar-wrap { left: 50%; right: auto; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); }
 }
+
+/* ============ My Top Songs card ============ */
+.top-card h2 { font-size: 22px; margin-bottom: 6px; }

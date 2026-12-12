@@ -248,6 +248,14 @@ export async function addTracksToPlaylist(playlistId: string, uris: string[]): P
   }
 }
 
+/** Replaces everything in a playlist with these tracks (up to 100). */
+export async function replacePlaylistItems(playlistId: string, uris: string[]): Promise<void> {
+  await request<void>(`/playlists/${playlistId}/items`, {
+    method: 'PUT',
+    body: { uris: uris.slice(0, 100) },
+  })
+}
+
 // ---------- Playback ----------
 export const getPlayerState = () => request<PlaybackState | null>('/me/player')
 export const getDevices = async () => (await request<{ devices: Device[] }>('/me/player/devices')).devices ?? []
